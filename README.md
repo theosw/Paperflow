@@ -6,6 +6,8 @@ Paperflow is a local-first, CLI-first MVP that converts semantic arXiv HTML pape
 
 ### Unreleased
 
+- Render large data tables as PNG fallbacks and unwrap equation layout tables to avoid Kindle/KF8 table chunk errors.
+- Convert external web links to plain text spans to avoid Kindle errors while preserving readable link text.
 - Rewrite cross-chapter internal links after EPUB generation so citations and section links target the correct XHTML file on Kindle.
 - Render arXiv MathML TeX annotations to Kindle-safe PNG image fallbacks for EPUB reading content.
 - Increase display MathML sizing inside arXiv equation blocks while leaving inline math unchanged.

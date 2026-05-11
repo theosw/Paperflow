@@ -19,4 +19,8 @@ describe("kindle CSS", () => {
     expect(kindleCss).toContain(".paperflow-inline-math-img");
     expect(kindleCss).toContain(".paperflow-display-math-img");
   });
+
+  it("styles Kindle-safe large table fallback images", () => {
+    expect(kindleCss).toContain(".paperflow-table-img");
+  });
 });

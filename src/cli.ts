@@ -8,6 +8,7 @@ import { extractPaper } from "./parse/extractPaper.js";
 import { validateArxivHtmlUrl } from "./parse/url.js";
 import { downloadAndRewriteImages } from "./transform/rewriteUrls.js";
 import { renderMathFallbacks } from "./transform/renderMathFallbacks.js";
+import { renderLargeTableFallbacks, unwrapEquationTables } from "./transform/renderTableFallbacks.js";
 import { buildReport } from "./report/buildReport.js";
 import { buildEpub } from "./epub/buildEpub.js";
 import { renderUrlOrFile } from "./qa/renderWithPlaywright.js";
@@ -57,10 +58,14 @@ async function convert(url: string, opts: { out?: string }) {
   const $ = (await import("cheerio")).load(paper.cleanedHtml);
   const assets = await downloadAndRewriteImages($, url, assetsDir);
   const mathFallbacks = await renderMathFallbacks($, assetsDir);
+  const unwrappedEquationTables = unwrapEquationTables($);
+  const tableFallbacks = await renderLargeTableFallbacks($, assetsDir);
   paper.cleanedHtml = $.html();
   paper.sections = (await import("./parse/extractSections.js")).extractSections($);
   paper.warnings = paper.warnings.concat(
     mathFallbacks.rendered > 0 ? [`Rendered ${mathFallbacks.rendered} math expressions as Kindle-safe PNG fallbacks.`] : [],
+    unwrappedEquationTables > 0 ? [`Unwrapped ${unwrappedEquationTables} equation layout tables for Kindle compatibility.`] : [],
+    tableFallbacks.rendered > 0 ? [`Rendered ${tableFallbacks.rendered} large tables as Kindle-safe PNG fallbacks.`] : [],
     mathFallbacks.failed.length > 0 ? ["Some math expressions could not be rendered as image fallbacks."] : []
   );
   paper.possibleMathFailures = paper.possibleMathFailures.concat(mathFallbacks.failed);

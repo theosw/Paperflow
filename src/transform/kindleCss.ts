@@ -20,6 +20,10 @@ a {
   text-decoration: underline;
 }
 
+.paperflow-external-link {
+  text-decoration: none;
+}
+
 img, svg {
   max-width: 100%;
   height: auto;
@@ -33,6 +37,14 @@ img, svg {
 }
 
 .paperflow-display-math-img {
+  display: block;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  margin: 0.85em auto;
+}
+
+.paperflow-table-img {
   display: block;
   max-width: 100%;
   width: auto;

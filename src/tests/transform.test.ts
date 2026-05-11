@@ -67,4 +67,13 @@ describe("transforms", () => {
     expect(cleaned.html).toContain("ltx_border_bb");
     expect(cleaned.html).not.toContain("<tr");
   });
+
+  it("disables external links while preserving their text", () => {
+    const cleaned = cleanHtml(`<a href="https://example.com/paper">external ref</a><a href="#local">local ref</a>`, sourceUrl);
+    expect(cleaned.html).toContain("external ref");
+    expect(cleaned.html).toContain("paperflow-external-link");
+    expect(cleaned.html).not.toContain("href=\"https://example.com/paper\"");
+    expect(cleaned.html).not.toContain("data-paperflow-url");
+    expect(cleaned.html).toContain("href=\"#local\"");
+  });
 });

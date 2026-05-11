@@ -9,6 +9,24 @@ export interface CleanResult {
   internalLinksPreserved: number;
 }
 
+function disableExternalLinks($: ReturnType<typeof load>): void {
+  $("a[href]").each((_, element) => {
+    const node = $(element);
+    const href = node.attr("href");
+    if (!href || !/^https?:\/\//i.test(href)) return;
+    const classes = [node.attr("class"), "paperflow-external-link"].filter(Boolean).join(" ");
+    const span = $("<span></span>");
+    for (const attr of ["id", "title"]) {
+      const value = node.attr(attr);
+      if (value) span.attr(attr, value);
+    }
+    span.attr("class", classes);
+    span.attr("title", node.attr("title") ?? href);
+    span.append(node.contents());
+    node.replaceWith(span);
+  });
+}
+
 function normalizeSingleColumnTables($: ReturnType<typeof load>): void {
   $("figure.ltx_table table").each((_, table) => {
     const tableNode = $(table);
@@ -45,6 +63,7 @@ export function cleanHtml(sourceHtml: string, sourceUrl: string): CleanResult {
   $("body *").removeAttr("style");
   wrapComplexMath($);
   const internalLinksPreserved = rewriteLinks($, sourceUrl);
+  disableExternalLinks($);
 
   const body = $("body").html() ?? $.root().html() ?? "";
   const sanitized = sanitizeHtml(body, {
