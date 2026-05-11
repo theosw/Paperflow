@@ -4,7 +4,7 @@ Paperflow is a local-first, CLI-first MVP that converts semantic arXiv HTML pape
 
 ## Changelog
 
-### Unreleased
+### 0.1.0 - 2026-05-10
 
 - Normalize downloaded raster figures for Kindle by downscaling oversized images, flattening transparency, and forcing sane density metadata before embedding.
 - Render large data tables as PNG fallbacks and unwrap equation layout tables to avoid Kindle/KF8 table chunk errors.
@@ -120,16 +120,6 @@ Paperflow is conservative:
 - Avoid plain-text math conversion unless no better representation exists.
 - Report potentially unsafe math in `possibleMathFailures`.
 
-## Sideloading to Kindle
-
-Common options:
-
-- Use Amazon Send to Kindle with the generated `.epub`.
-- Email the EPUB to your Kindle address if your account supports it.
-- Connect the device by USB and transfer with Calibre or another EPUB manager.
-
-Kindle conversion behavior varies, especially for MathML. Check equations after sideloading.
-
 ## Known Limitations
 
 - Kindle support for MathML may be inconsistent.
@@ -138,22 +128,6 @@ Kindle conversion behavior varies, especially for MathML. Check equations after 
 - TikZ-heavy papers may still fail.
 - EPUB readers differ significantly.
 - Paperflow prioritizes readability over pixel-perfect fidelity.
-
-## Future Roadmap
-
-- Local web UI
-- Drag/drop HTML
-- Official arXiv URL normalization from `/abs` or `/pdf` to `/html`
-- TeX source download and LaTeXML Docker conversion
-- EPUB preview
-- Kindle-specific profile
-- Kobo-specific profile
-- BOOX/browser profile
-- Annotation export
-- Zotero integration
-- Readwise export
-- Section-level LLM summaries
-- “Skim mode” EPUB containing abstract, figures, conclusion, and references only
 
 ## Tests
 
