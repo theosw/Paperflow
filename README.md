@@ -52,6 +52,14 @@ Convert:
 paperflow convert https://arxiv.org/html/2501.12948v1 --out output/deepseek-r1.epub
 ```
 
+Prototype TeX source conversion, requires `latexmlc`:
+
+```sh
+paperflow convert-source 2501.12948v1 --out output/deepseek-r1.epub
+```
+
+The source converter currently downloads `https://arxiv.org/e-print/<id>`, unpacks the TeX source, detects the main `.tex` file, and calls a local `latexmlc` executable. Docker-based LaTeXML is planned for this prototype branch but is not wired yet.
+
 Inspect only:
 
 ```sh
@@ -122,6 +130,7 @@ Paperflow is conservative:
 
 ## Known Limitations
 
+- TeX source conversion is experimental and currently requires a local LaTeXML installation.
 - Kindle support for MathML may be inconsistent.
 - Some equations may need SVG or image fallback.
 - arXiv HTML varies by paper.

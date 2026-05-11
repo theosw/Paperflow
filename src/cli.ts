@@ -14,6 +14,9 @@ import { buildEpub } from "./epub/buildEpub.js";
 import { renderUrlOrFile } from "./qa/renderWithPlaywright.js";
 import { compareScreenshots } from "./qa/compareScreenshots.js";
 import { runLlmQa } from "./qa/llmQa.js";
+import { prepareArxivSource } from "./tex/sourcePipeline.js";
+import { convertTexWithLatexml } from "./tex/convertLatexml.js";
+import { arxivHtmlUrlFromId } from "./tex/arxivId.js";
 
 const program = new Command();
 
@@ -39,19 +42,7 @@ function versionedOutFile(outFile: string, runId: string): string {
   return path.join(parsed.dir, `${parsed.name}-${runId}${parsed.ext || ".epub"}`);
 }
 
-async function convert(url: string, opts: { out?: string }) {
-  validateArxivHtmlUrl(url);
-  const outFile = defaultOut(opts.out);
-  const runId = timestampRunId();
-  const versionedFile = versionedOutFile(outFile, runId);
-  const outputRoot = path.dirname(outFile);
-  const stem = path.parse(outFile).name || "paperflow";
-  const debugRoot = path.join(outputRoot, "debug");
-  const debugDir = path.join(debugRoot, `${stem}-${runId}`);
-  const assetsDir = path.join(debugDir, "assets");
-  await fs.ensureDir(debugDir);
-
-  const sourceHtml = await fetchHtml(url);
+async function convertHtmlToEpub(url: string, sourceHtml: string, outFile: string, debugDir: string, assetsDir: string) {
   await fs.writeFile(path.join(debugDir, "source.html"), sourceHtml, "utf8");
 
   let paper = extractPaper(sourceHtml, url);
@@ -73,12 +64,76 @@ async function convert(url: string, opts: { out?: string }) {
 
   await fs.writeFile(path.join(debugDir, "cleaned.html"), paper.cleanedHtml, "utf8");
   await fs.writeJson(path.join(debugDir, "report.json"), report, { spaces: 2 });
-  await buildEpub(paper, versionedFile, report, assetsDir);
+  await buildEpub(paper, outFile, report, assetsDir);
+}
+
+async function convert(url: string, opts: { out?: string }) {
+  const normalizedUrl = validateArxivHtmlUrl(url).href;
+  const outFile = defaultOut(opts.out);
+  const runId = timestampRunId();
+  const versionedFile = versionedOutFile(outFile, runId);
+  const outputRoot = path.dirname(outFile);
+  const stem = path.parse(outFile).name || "paperflow";
+  const debugRoot = path.join(outputRoot, "debug");
+  const debugDir = path.join(debugRoot, `${stem}-${runId}`);
+  const assetsDir = path.join(debugDir, "assets");
+  await fs.ensureDir(debugDir);
+
+  const sourceHtml = await fetchHtml(normalizedUrl);
+  await convertHtmlToEpub(normalizedUrl, sourceHtml, versionedFile, debugDir, assetsDir);
   await fs.copyFile(versionedFile, outFile);
   await Promise.all([
     fs.remove(path.join(debugRoot, "source.html")),
     fs.remove(path.join(debugRoot, "cleaned.html")),
     fs.remove(path.join(debugRoot, "report.json")),
+    fs.remove(path.join(debugRoot, "assets")),
+    fs.remove(path.join(debugRoot, "qa-source.png")),
+    fs.remove(path.join(debugRoot, "qa-converted.png")),
+    fs.remove(path.join(debugRoot, "qa-diff.png")),
+    fs.remove(path.join(debugRoot, "qa-report.json"))
+  ]);
+  await fs.copy(debugDir, debugRoot);
+
+  console.log(`Generated ${outFile}`);
+  console.log(`Versioned EPUB ${versionedFile}`);
+  console.log(`Debug output ${debugDir}`);
+  console.log(`Latest debug ${debugRoot}`);
+}
+
+async function convertSource(input: string, opts: { out?: string }) {
+  const outFile = defaultOut(opts.out);
+  const runId = timestampRunId();
+  const versionedFile = versionedOutFile(outFile, runId);
+  const outputRoot = path.dirname(outFile);
+  const stem = path.parse(outFile).name || "paperflow";
+  const debugRoot = path.join(outputRoot, "debug");
+  const debugDir = path.join(debugRoot, `${stem}-${runId}`);
+  const assetsDir = path.join(debugDir, "assets");
+  await fs.ensureDir(debugDir);
+
+  const prepared = await prepareArxivSource(input, debugDir);
+  await fs.writeJson(path.join(debugDir, "source-pipeline.json"), prepared, { spaces: 2 });
+  const converted = await convertTexWithLatexml(prepared.mainTexPath, path.join(debugDir, "source-tex", "latexml"));
+  const source = {
+    ...prepared,
+    html: await fs.readFile(converted.htmlPath, "utf8"),
+    latexmlHtmlPath: converted.htmlPath
+  };
+  const sourceUrl = arxivHtmlUrlFromId(input);
+  await fs.writeJson(path.join(debugDir, "source-pipeline.json"), {
+    sourceArchive: source.sourceArchive,
+    sourceDir: source.sourceDir,
+    mainTexPath: source.mainTexPath,
+    latexmlHtmlPath: source.latexmlHtmlPath
+  }, { spaces: 2 });
+  await convertHtmlToEpub(sourceUrl, source.html, versionedFile, debugDir, assetsDir);
+  await fs.copyFile(versionedFile, outFile);
+  await Promise.all([
+    fs.remove(path.join(debugRoot, "source.html")),
+    fs.remove(path.join(debugRoot, "cleaned.html")),
+    fs.remove(path.join(debugRoot, "report.json")),
+    fs.remove(path.join(debugRoot, "source-pipeline.json")),
+    fs.remove(path.join(debugRoot, "source-tex")),
     fs.remove(path.join(debugRoot, "assets")),
     fs.remove(path.join(debugRoot, "qa-source.png")),
     fs.remove(path.join(debugRoot, "qa-converted.png")),
@@ -158,6 +213,15 @@ program.command("convert")
   .argument("<html-url>")
   .requiredOption("--out <file.epub>")
   .action((url, opts) => convert(url, opts).catch((error) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+  }));
+
+program.command("convert-source")
+  .argument("<arxiv-url-or-id>")
+  .requiredOption("--out <file.epub>")
+  .description("Prototype: download arXiv TeX source, convert with LaTeXML, then build EPUB.")
+  .action((input, opts) => convertSource(input, opts).catch((error) => {
     console.error(error instanceof Error ? error.message : error);
     process.exit(1);
   }));
