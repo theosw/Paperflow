@@ -103,7 +103,6 @@ th, td {
 .paperflow-equation,
 .ltx_equation,
 .ltx_equationgroup,
-.ltx_para > .ltx_Math,
 math[display="block"] {
   display: block;
   text-align: center;
@@ -112,6 +111,28 @@ math[display="block"] {
   max-width: 100%;
   margin: 0.85em 0;
   white-space: nowrap;
+}
+
+.ltx_equation,
+.ltx_equationgroup,
+.ltx_eqn_table {
+  width: 100%;
+  margin: 1em 0;
+}
+
+.ltx_eqn_cell {
+  padding: 0.25em 0.35em;
+}
+
+.ltx_eqn_cell math[display="block"],
+.paperflow-equation math[display="block"] {
+  font-size: 1.2em;
+  line-height: 1.35;
+}
+
+.ltx_eqn_cell .ltx_Math,
+.paperflow-equation .ltx_Math {
+  max-width: 100%;
 }
 
 .paperflow-inline-equation,

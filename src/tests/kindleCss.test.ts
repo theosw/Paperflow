@@ -8,4 +8,10 @@ describe("kindle CSS", () => {
     expect(kindleCss).toContain(".ltx_border_bb");
     expect(kindleCss).toContain("border-bottom");
   });
+
+  it("scales display MathML without affecting inline math", () => {
+    expect(kindleCss).toContain('.ltx_eqn_cell math[display="block"]');
+    expect(kindleCss).toContain("font-size: 1.2em");
+    expect(kindleCss).toContain("math:not([display=\"block\"])");
+  });
 });
