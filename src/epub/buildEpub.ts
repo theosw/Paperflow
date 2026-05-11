@@ -138,6 +138,31 @@ function renderTocNcx(paper: PaperDocument, entries: TocEntry[]): string {
 </ncx>`;
 }
 
+function patchInternalLinks(zip: AdmZip): void {
+  const entries = zip.getEntries().map((entry) => entry.entryName);
+  const xhtmlFiles = entries.filter((entry) => entry.startsWith("OEBPS/") && entry.endsWith(".xhtml"));
+  const idToFile = new Map<string, string>();
+
+  for (const file of xhtmlFiles) {
+    const content = zip.readAsText(file);
+    for (const match of content.matchAll(/\sid="([^"]+)"/g)) {
+      if (!idToFile.has(match[1])) idToFile.set(match[1], file);
+    }
+  }
+
+  for (const file of xhtmlFiles) {
+    const content = zip.readAsText(file);
+    const base = file.replace(/[^/]+$/, "");
+    const patched = content.replace(/href="#([^"]+)"/g, (full, fragment: string) => {
+      const targetFile = idToFile.get(fragment);
+      if (!targetFile || targetFile === file) return full;
+      const relativeTarget = targetFile.startsWith(base) ? targetFile.slice(base.length) : targetFile.replace(/^OEBPS\//, "");
+      return `href="${relativeTarget}#${fragment}"`;
+    });
+    if (patched !== content) zip.updateFile(file, Buffer.from(patched, "utf8"));
+  }
+}
+
 function patchNestedToc(outFile: string, paper: PaperDocument): void {
   const zip = new AdmZip(outFile);
   const opf = zip.readAsText("OEBPS/content.opf");
@@ -145,6 +170,7 @@ function patchNestedToc(outFile: string, paper: PaperDocument): void {
   const entries = buildTocEntries(paper, chapterFiles);
   zip.updateFile("OEBPS/toc.xhtml", Buffer.from(renderTocXhtml(paper, entries), "utf8"));
   zip.updateFile("OEBPS/toc.ncx", Buffer.from(renderTocNcx(paper, entries), "utf8"));
+  patchInternalLinks(zip);
   zip.writeZip(outFile);
 }
 
