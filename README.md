@@ -6,6 +6,7 @@ Paperflow is a local-first, CLI-first MVP that converts semantic arXiv HTML pape
 
 ### Unreleased
 
+- Normalize downloaded raster figures for Kindle by downscaling oversized images, flattening transparency, and forcing sane density metadata before embedding.
 - Render large data tables as PNG fallbacks and unwrap equation layout tables to avoid Kindle/KF8 table chunk errors.
 - Convert external web links to plain text spans to avoid Kindle errors while preserving readable link text.
 - Rewrite cross-chapter internal links after EPUB generation so citations and section links target the correct XHTML file on Kindle.

@@ -1,6 +1,7 @@
 import path from "node:path";
 import fs from "fs-extra";
 import mime from "mime-types";
+import sharp from "sharp";
 import type * as cheerio from "cheerio";
 import type { Asset } from "../types.js";
 
@@ -15,6 +16,24 @@ function extFromContentType(contentType: string, fallbackUrl: string): string {
   if (fromMime) return `.${fromMime}`;
   const ext = path.extname(new URL(fallbackUrl).pathname);
   return ext || ".bin";
+}
+
+export async function normalizeRasterImage(bytes: Buffer, contentType: string): Promise<Buffer> {
+  const type = contentType.split(";")[0].trim().toLowerCase();
+  if (!["image/png", "image/jpeg", "image/jpg", "image/webp"].includes(type)) return bytes;
+
+  const image = sharp(bytes, { animated: false });
+  const metadata = await image.metadata();
+  const width = metadata.width ?? 0;
+  const resize = width > 1400 ? { width: 1400, withoutEnlargement: true } : undefined;
+
+  return await image
+    .rotate()
+    .resize(resize)
+    .flatten({ background: "#ffffff" })
+    .withMetadata({ density: 72 })
+    .png({ compressionLevel: 9, adaptiveFiltering: true })
+    .toBuffer();
 }
 
 export function rewriteLinks($: cheerio.CheerioAPI, sourceUrl: string): number {
@@ -60,8 +79,13 @@ export async function downloadAndRewriteImages($: cheerio.CheerioAPI, sourceUrl:
       try {
         const response = await fetch(absoluteUrl);
         if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
-        const contentType = response.headers.get("content-type") ?? "application/octet-stream";
-        const bytes = Buffer.from(await response.arrayBuffer());
+        let contentType = response.headers.get("content-type") ?? "application/octet-stream";
+        let bytes = Buffer.from(await response.arrayBuffer());
+        const normalized = await normalizeRasterImage(bytes, contentType);
+        if (normalized !== bytes) {
+          bytes = Buffer.from(normalized);
+          contentType = "image/png";
+        }
         const ext = extFromContentType(contentType, absoluteUrl);
         const fileName = `image-${String(index).padStart(4, "0")}${ext}`;
         const localPath = path.join(assetsDir, fileName);
