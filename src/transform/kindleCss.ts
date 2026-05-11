@@ -40,6 +40,64 @@ figcaption, .ltx_caption {
 table {
   max-width: 100%;
   border-collapse: collapse;
+  margin: 0.75em auto;
+}
+
+th, td {
+  padding: 0.18em 0.35em;
+  vertical-align: top;
+}
+
+.ltx_table {
+  overflow-x: auto;
+}
+
+.ltx_tabular {
+  width: auto;
+}
+
+.paperflow-simple-table {
+  display: block;
+  margin: 0.85em 0;
+  padding: 0.35em 0.45em;
+}
+
+.ltx_align_center {
+  text-align: center;
+}
+
+.ltx_align_left {
+  text-align: left;
+}
+
+.ltx_align_right {
+  text-align: right;
+}
+
+.ltx_border_t,
+.ltx_border_tt {
+  border-top: 1px solid currentColor;
+}
+
+.ltx_border_b,
+.ltx_border_bb {
+  border-bottom: 1px solid currentColor;
+}
+
+.ltx_border_l {
+  border-left: 1px solid currentColor;
+}
+
+.ltx_border_r {
+  border-right: 1px solid currentColor;
+}
+
+.ltx_border_tt {
+  border-top-width: 2px;
+}
+
+.ltx_border_bb {
+  border-bottom-width: 2px;
 }
 
 .paperflow-equation,

@@ -9,9 +9,39 @@ export interface CleanResult {
   internalLinksPreserved: number;
 }
 
+function normalizeSingleColumnTables($: ReturnType<typeof load>): void {
+  $("figure.ltx_table table").each((_, table) => {
+    const tableNode = $(table);
+    const rows = tableNode.find("> tbody > tr, > tr").toArray();
+    if (rows.length < 2) return;
+
+    const cells = rows.map((row) => $(row).children("td, th").toArray());
+    if (cells.some((rowCells) => rowCells.length !== 1)) return;
+
+    const block = $('<div class="paperflow-simple-table"></div>');
+    const firstCell = $(cells[0][0]);
+    const lastCell = $(cells[cells.length - 1][0]);
+    if (firstCell.hasClass("ltx_border_t") || firstCell.hasClass("ltx_border_tt")) {
+      block.addClass(firstCell.hasClass("ltx_border_tt") ? "ltx_border_tt" : "ltx_border_t");
+    }
+    if (lastCell.hasClass("ltx_border_b") || lastCell.hasClass("ltx_border_bb")) {
+      block.addClass(lastCell.hasClass("ltx_border_bb") ? "ltx_border_bb" : "ltx_border_b");
+    }
+
+    for (const [index, rowCells] of cells.entries()) {
+      if (index > 0) block.append(" ");
+      block.append($(rowCells[0]).contents().clone());
+    }
+
+    tableNode.replaceWith(block);
+  });
+}
+
 export function cleanHtml(sourceHtml: string, sourceUrl: string): CleanResult {
   const $ = load(sourceHtml, { xmlMode: false });
   $("script, iframe, style link[rel='stylesheet'], nav, .ltx_page_logo, .ltx_role_navigation").remove();
+  $(".ltx_tag_item").remove();
+  normalizeSingleColumnTables($);
   $("body *").removeAttr("style");
   wrapComplexMath($);
   const internalLinksPreserved = rewriteLinks($, sourceUrl);

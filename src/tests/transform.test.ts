@@ -6,6 +6,7 @@ import { extractMath } from "../parse/extractMath.js";
 import { extractSections } from "../parse/extractSections.js";
 import { extractPaper } from "../parse/extractPaper.js";
 import { buildReport } from "../report/buildReport.js";
+import { cleanHtml } from "../transform/cleanHtml.js";
 
 const sourceUrl = "https://arxiv.org/html/2501.12948v1";
 
@@ -50,5 +51,20 @@ describe("transforms", () => {
     expect(report.sourceUrl).toBe(sourceUrl);
     expect(report.detectedSections).toContain("Intro");
     expect(report.generatedAt).toBeTruthy();
+  });
+
+  it("removes arXiv inline list markers before EPUB styling", () => {
+    const cleaned = cleanHtml(`<ul class="ltx_itemize"><li class="ltx_item" style="list-style-type:none;"><span class="ltx_tag ltx_tag_item">•</span><p>Readable item</p></li></ul>`, sourceUrl);
+    expect(cleaned.html).toContain("<li");
+    expect(cleaned.html).toContain("Readable item");
+    expect(cleaned.html).not.toContain("ltx_tag_item");
+  });
+
+  it("converts one-column arXiv tables into reflowable bordered blocks", () => {
+    const cleaned = cleanHtml(`<figure class="ltx_table"><table><tbody><tr><td class="ltx_border_tt">A conversation</td></tr><tr><td>continues here</td></tr><tr><td class="ltx_border_bb">and ends here</td></tr></tbody></table><figcaption>Table 1</figcaption></figure>`, sourceUrl);
+    expect(cleaned.html).toContain("paperflow-simple-table");
+    expect(cleaned.html).toContain("ltx_border_tt");
+    expect(cleaned.html).toContain("ltx_border_bb");
+    expect(cleaned.html).not.toContain("<tr");
   });
 });

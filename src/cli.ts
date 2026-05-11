@@ -19,11 +19,33 @@ function defaultOut(input?: string): string {
   return input ? path.resolve(input) : path.resolve("output", "paperflow.epub");
 }
 
+function timestampRunId(date = new Date()): string {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return [
+    date.getFullYear(),
+    pad(date.getMonth() + 1),
+    pad(date.getDate())
+  ].join("") + "-" + [
+    pad(date.getHours()),
+    pad(date.getMinutes()),
+    pad(date.getSeconds())
+  ].join("");
+}
+
+function versionedOutFile(outFile: string, runId: string): string {
+  const parsed = path.parse(outFile);
+  return path.join(parsed.dir, `${parsed.name}-${runId}${parsed.ext || ".epub"}`);
+}
+
 async function convert(url: string, opts: { out?: string }) {
   validateArxivHtmlUrl(url);
   const outFile = defaultOut(opts.out);
+  const runId = timestampRunId();
+  const versionedFile = versionedOutFile(outFile, runId);
   const outputRoot = path.dirname(outFile);
-  const debugDir = path.join(outputRoot, "debug");
+  const stem = path.parse(outFile).name || "paperflow";
+  const debugRoot = path.join(outputRoot, "debug");
+  const debugDir = path.join(debugRoot, `${stem}-${runId}`);
   const assetsDir = path.join(debugDir, "assets");
   await fs.ensureDir(debugDir);
 
@@ -38,10 +60,24 @@ async function convert(url: string, opts: { out?: string }) {
 
   await fs.writeFile(path.join(debugDir, "cleaned.html"), paper.cleanedHtml, "utf8");
   await fs.writeJson(path.join(debugDir, "report.json"), report, { spaces: 2 });
-  await buildEpub(paper, outFile, report);
+  await buildEpub(paper, versionedFile, report, assetsDir);
+  await fs.copyFile(versionedFile, outFile);
+  await Promise.all([
+    fs.remove(path.join(debugRoot, "source.html")),
+    fs.remove(path.join(debugRoot, "cleaned.html")),
+    fs.remove(path.join(debugRoot, "report.json")),
+    fs.remove(path.join(debugRoot, "assets")),
+    fs.remove(path.join(debugRoot, "qa-source.png")),
+    fs.remove(path.join(debugRoot, "qa-converted.png")),
+    fs.remove(path.join(debugRoot, "qa-diff.png")),
+    fs.remove(path.join(debugRoot, "qa-report.json"))
+  ]);
+  await fs.copy(debugDir, debugRoot);
 
   console.log(`Generated ${outFile}`);
+  console.log(`Versioned EPUB ${versionedFile}`);
   console.log(`Debug output ${debugDir}`);
+  console.log(`Latest debug ${debugRoot}`);
 }
 
 async function inspect(url: string) {
