@@ -25,6 +25,21 @@ img, svg {
   height: auto;
 }
 
+.paperflow-inline-math-img {
+  display: inline;
+  max-height: 1.25em;
+  width: auto;
+  vertical-align: -0.25em;
+}
+
+.paperflow-display-math-img {
+  display: block;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  margin: 0.85em auto;
+}
+
 figure {
   margin: 1em 0;
   page-break-inside: avoid;

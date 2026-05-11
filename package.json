@@ -19,6 +19,7 @@
     "commander": "^12.1.0",
     "epub-gen-memory": "^1.1.1",
     "fs-extra": "^11.3.0",
+    "mathjax-full": "^3.2.1",
     "mime-types": "^2.1.35",
     "openai": "^4.104.0",
     "pixelmatch": "^6.0.0",

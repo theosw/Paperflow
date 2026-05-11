@@ -6,6 +6,7 @@ Paperflow is a local-first, CLI-first MVP that converts semantic arXiv HTML pape
 
 ### Unreleased
 
+- Render arXiv MathML TeX annotations to Kindle-safe PNG image fallbacks for EPUB reading content.
 - Increase display MathML sizing inside arXiv equation blocks while leaving inline math unchanged.
 - Normalize one-column arXiv tables into bordered reflowable blocks so template text is not forced into table-row line breaks.
 - Patch generated EPUB navigation files with a nested table of contents derived from section and subsection headings.

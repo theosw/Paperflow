@@ -14,4 +14,9 @@ describe("kindle CSS", () => {
     expect(kindleCss).toContain("font-size: 1.2em");
     expect(kindleCss).toContain("math:not([display=\"block\"])");
   });
+
+  it("styles Kindle-safe math fallback images", () => {
+    expect(kindleCss).toContain(".paperflow-inline-math-img");
+    expect(kindleCss).toContain(".paperflow-display-math-img");
+  });
 });
